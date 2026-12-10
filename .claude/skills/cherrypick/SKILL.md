@@ -9,6 +9,13 @@ argument-hint: "[target branch] <rdar://N | upstream SHA | upstream PR>..."
 Trial the picks, find what they depend on, recommend how much to take, pick, let
 the user sign, verify the signatures, push, open the PR.
 
+- Hand steps 1–4 to one subagent (Agent tool, `model: sonnet`) so their output
+  stays out of this context. Give it the arguments and
+  `${CLAUDE_SKILL_DIR}/SKILL.md`, to run those steps itself. It returns the
+  remotes, `$TARGET`, `$BRANCH`, `$WT`, `$BASE`, and step 4's verdict: each
+  option's SHAs in pick order, each conflict's cause and resolution, fork-only
+  changes to the touched code. It cannot ask the user: it returns the question,
+  and the answer goes back with SendMessage.
 - Every command that creates a commit runs as
   `GIT_EDITOR=true git -c commit.gpgsign=false …`. Signing hangs on pinentry; the
   user signs in step 6.
@@ -139,8 +146,10 @@ guess it. If no option is sound, say that instead. Ask which option to take.
 
 ## 5. Pick
 
-Reset to `$BASE` and apply the chosen option. For a hand resolution: edit,
-`git add`, then
+Reset to `$BASE` and apply the chosen option. When a pick stops on a conflict,
+hand the resolution to a subagent (Agent tool, `model: opus`). Give it `$WT`, the
+SHA, each hunk's cause from step 3, and the resolution described in step 4. It
+edits and `git add`s, never commits, and reports what differs from upstream. Then
 `GIT_EDITOR=true git -C "$WT" -c commit.gpgsign=false cherry-pick --continue`.
 Show how each hand-resolved commit differs from upstream:
 `git range-diff --creation-factor=100 <sha>^! <new>^!`.
