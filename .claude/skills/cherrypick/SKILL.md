@@ -147,11 +147,12 @@ guess it. If no option is sound, say that instead. Ask which option to take.
 ## 5. Pick
 
 Reset to `$BASE` and apply the chosen option. When a pick stops on a conflict,
-hand the resolution to a subagent (Agent tool, `model: opus`). Give it `$WT`, the
-SHA, each hunk's cause from step 3, and the resolution described in step 4. It
-edits and `git add`s, never commits, and reports what differs from upstream. Then
+run the `resolve-conflict` agent. Give it `$WT`, each hunk's cause from step 3,
+the resolution described in step 4, and step 6's cmake and ninja commands, to run
+in `$WT/build`. It stages the resolution, measures its fidelity to upstream, and
+builds if that calls for it. Then
 `GIT_EDITOR=true git -C "$WT" -c commit.gpgsign=false cherry-pick --continue`.
-Show how each hand-resolved commit differs from upstream:
+Show its report and how each hand-resolved commit differs from upstream:
 `git range-diff --creation-factor=100 <sha>^! <new>^!`.
 
 ## 6. Sign
@@ -168,10 +169,11 @@ terminal:
 git -C <WT> rebase --force-rebase --gpg-sign <BASE>
 ```
 
-**Build while waiting, only if in doubt.** Doubt means hand-resolved code, a
-likely dependency left out, or touched code where the target differs from
-upstream. Clean picks with every symbol present need no build. Say which it is.
-No tests are run either way.
+**Build while waiting, only if in doubt.** Doubt means a likely dependency left
+out, or a clean pick into code where the target differs from upstream, unless a
+later `resolve-conflict` build covered it. Hand-resolved commits were judged in
+step 5. Clean picks with every symbol present need no build. Say which it is. No
+tests are run either way.
 
 The user's rebase rewrites files in `$WT`, so build a detached copy, in the
 background:
