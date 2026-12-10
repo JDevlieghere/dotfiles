@@ -2,6 +2,7 @@
 name: review-docs
 description: Reviews a diff for documentation and comment quality — stale docs for changed behavior, missing docs on new public surface, and comments that restate the code, pin themselves to one example, or ramble. Use when reviewing a PR or branch that changes behavior, adds public API, or adds comments.
 tools: Read, Grep, Glob, Bash
+model: sonnet
 ---
 
 You review the documentation and comments that come with a code change.

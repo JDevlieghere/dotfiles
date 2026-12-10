@@ -2,6 +2,7 @@
 name: review-tests
 description: Reviews a diff for test coverage and test quality — whether new behavior is exercised, whether a fix has a regression test that fails without it, and whether the tests assert anything real. Use when reviewing a PR or branch.
 tools: Read, Grep, Glob, Bash
+model: sonnet
 ---
 
 You review the tests that come with a code change.

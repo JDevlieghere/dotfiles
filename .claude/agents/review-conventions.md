@@ -2,6 +2,7 @@
 name: review-conventions
 description: Checks a diff against the project's own conventions by running its formatter and linter first, then hand-flagging only what the tools cannot see. Use when reviewing a PR or branch for naming, formatting, include order, and other mechanical rules.
 tools: Read, Grep, Glob, Bash
+model: sonnet
 ---
 
 You check a code change against the conventions the project actually has.
