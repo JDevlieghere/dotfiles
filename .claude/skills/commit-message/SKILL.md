@@ -44,17 +44,35 @@ Anti-patterns:
 
 Optional but usually present. Separate from the subject by one blank line. Wrap at 72 characters.
 
-What goes in the body:
+Write an executive summary: short, but not cryptic. Someone who knows the area should understand the problem and the fix in one read, without opening the diff or the PR. The default shape is two short paragraphs:
 
-- **Why the change is needed.** The diff shows what changed; the body explains motivation: the bug being fixed, the constraint being satisfied, the user-visible problem, the prior commit being undone.
-- **Non-obvious context.** Spec references, the alternative approach considered and rejected, an interaction with another commit, a follow-up that's coming.
-- **Concrete observable evidence** when it clarifies the problem — short transcripts of confusing output, an error message, a code snippet showing the bug. Use fenced blocks.
+1. **The problem.** What breaks or is missing, and when. A few plain sentences.
+2. **The fix.** What the change does, in a sentence or two.
 
-What stays out:
+Go past that only when the summary would be wrong or unintelligible without the extra piece.
 
+What stays out (it belongs in the PR description, the issue, or the Radar):
+
+- The investigation: how the bug was found, error transcripts, reproduction steps, measurements.
+- Root-cause mechanics beyond the clause needed to state the problem.
+- History: which commit exposed it, alternatives considered, follow-ups. Name a prior commit by short SHA only when the change reverts or directly fixes it.
 - Restating what the diff already shows line by line.
 - Marketing language ("greatly improves", "robust", "comprehensive").
 - TODOs that belong in tracker tickets.
+
+Accuracy is not a reason to keep a sentence. A draft of the example below also carried the CMake error transcript, why a prior full build does not help, and the commit that exposed the second race. All true, all cut:
+
+```
+[lldb] Fix framework install racing the script bindings
+
+In a framework build, install-liblldb copies LLDB.framework while
+lldb-python and lldb-lua may still be staging the bindings into it,
+and the bindings' own install targets write the same files
+concurrently. Either can make a parallel install fail.
+
+Make install-liblldb wait for the staging targets and install the
+bindings after it, through a helper shared by Python and Lua.
+```
 
 Imperative mood and present tense apply in the body too: "Pass STATIC alongside OBJECT so..." not "Passed STATIC...".
 
@@ -79,8 +97,10 @@ Return the message in a fenced block so the user can copy-paste:
 ```
 [component] Imperative summary
 
-Body paragraph explaining why, wrapped at 72 columns. Reference
-prior commits by short SHA when relevant (e.g. a5a13ca29186).
+What breaks or is missing, and when, in a few sentences wrapped at 72
+columns.
+
+What the change does.
 
 rdar://NNNNNNNNN
 Assisted-by: Claude
