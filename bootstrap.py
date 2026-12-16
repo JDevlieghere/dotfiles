@@ -3,6 +3,7 @@
 """Bootstrap script for dotfiles setup and configuration."""
 
 import argparse
+import json
 import logging
 import os
 import platform
@@ -26,6 +27,27 @@ except ImportError:
     )
 
 logger = logging.getLogger(__name__)
+
+CLAUDE_TO_ANTIGRAVITY_TOOLS = {
+    "Read": ["read_file"],
+    "Glob": ["read_file"],
+    "Grep": ["read_file"],
+    "Edit": ["edit_file"],
+    "MultiEdit": ["edit_file"],
+    "Write": ["write_file"],
+    "Bash": ["run_command", "manage_task"],
+    "WebSearch": ["search_web"],
+    "WebFetch": ["search_web"],
+}
+
+DEFAULT_ANTIGRAVITY_TOOLS = [
+    "read_file",
+    "edit_file",
+    "write_file",
+    "run_command",
+    "manage_task",
+    "search_web",
+]
 
 
 class DotfilesBootstrap:
@@ -189,6 +211,74 @@ class DotfilesBootstrap:
                     ["rsync", "-a", f"{sublime_text_src}/", str(sublime_text_dst)],
                     check=True,
                 )
+
+        self.sync_antigravity_agents()
+
+    def sync_antigravity_agents(self) -> None:
+        """Generate Antigravity subagents from ~/.claude/agents."""
+        src_dir = self.home_dir / ".claude" / "agents"
+        if not src_dir.is_dir():
+            return
+
+        dst_dir = self.home_dir / ".gemini" / "config" / "agents"
+        dst_dir.mkdir(parents=True, exist_ok=True)
+
+        # Antigravity requires subagent/mainAgent flags and native tool names;
+        # omitting tools restricts to read-only rather than granting all tools.
+        expected = set()
+        for src in sorted(src_dir.glob("*.md")):
+            text = src.read_text()
+            if not text.startswith("---\n") or "\n---\n" not in text[4:]:
+                continue
+            raw_fm, body = text[4:].split("\n---\n", 1)
+            fields = {}
+            for line in raw_fm.splitlines():
+                if ":" in line:
+                    key, val = line.split(":", 1)
+                    fields[key.strip()] = val.strip()
+
+            name = fields.get("name") or src.stem
+            description = fields.get("description", "")
+            if (
+                len(description) >= 2
+                and description[0] == description[-1]
+                and description[0] in ("'", '"')
+            ):
+                description = description[1:-1]
+
+            if "tools" in fields:
+                raw_tools = [
+                    t.strip().strip("'\"")
+                    for t in fields["tools"].strip("[]").split(",")
+                    if t.strip()
+                ]
+                tools = list(
+                    dict.fromkeys(
+                        mapped
+                        for t in raw_tools
+                        for mapped in CLAUDE_TO_ANTIGRAVITY_TOOLS.get(t, [])
+                    )
+                )
+            else:
+                tools = DEFAULT_ANTIGRAVITY_TOOLS
+
+            frontmatter = "\n".join(
+                [
+                    "---",
+                    f"name: {name}",
+                    f"description: {json.dumps(description, ensure_ascii=False)}",
+                    "subagent: true",
+                    "mainAgent: false",
+                    f"tools: [{', '.join(tools)}]",
+                    "---",
+                ]
+            )
+            (dst_dir / src.name).write_text(f"{frontmatter}\n{body}")
+            expected.add(src.name)
+
+        for dst in dst_dir.glob("*.md"):
+            if dst.name not in expected:
+                dst.unlink()
 
     def directories(self) -> None:
         """Create necessary directories."""
