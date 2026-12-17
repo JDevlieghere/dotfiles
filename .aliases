@@ -34,3 +34,6 @@ alias bundle_id='mdls -raw -name kMDItemCFBundleIdentifier'
 
 # Stip EXIF data
 alias exifstrip='exiftool -all= -tagsfromfile @ -colorspacetags -icc_profile '
+
+# Launch Claude in the LLVM repo.
+alias llvm-claude='cd ~/llvm/llvm-project/ && claude'
