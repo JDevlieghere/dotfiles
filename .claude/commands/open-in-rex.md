@@ -1,6 +1,6 @@
 ---
-name: rex-worktree
-description: Open the git worktree this session is working in as a new tab of the current Rex session. Load when asked to open the worktree (or "wt") in Rex, or to get a shell in the worktree.
+description: Open this session's worktree in a new tab of the current Rex session.
+disable-model-invocation: true
 ---
 
 # Rex worktree
